@@ -1,0 +1,68 @@
+{
+    "balance": 39567.0,
+    "transactions": [
+        {
+            "id": "intent_eec85eb0-7b48-4dc8-ba37-d23d0cce50d1",
+            "type": "DEPOSIT",
+            "amount": 4567.0,
+            "status": "COMPLETED",
+            "date": "2026-02-04 17:27:47"
+        },
+        {
+            "id": "tx_1770206098",
+            "type": "SPEND",
+            "amount": 403.0,
+            "status": "COMPLETED",
+            "date": "2026-02-04 17:24:58"
+        },
+        {
+            "id": "intent_96dc6ee3-3b46-40ad-9750-9e490ad8a350",
+            "type": "DEPOSIT",
+            "amount": 3456.0,
+            "status": "COMPLETED",
+            "date": "2026-02-04 17:24:29"
+        },
+        {
+            "id": "intent_796d7849-5e61-4e7d-b97f-9522dab2b991",
+            "type": "DEPOSIT",
+            "amount": 234.0,
+            "status": "COMPLETED",
+            "date": "2026-02-04 17:18:06"
+        },
+        {
+            "id": "intent_20f03ecc-94cf-4f2b-be75-fd085979bdc6",
+            "type": "DEPOSIT",
+            "amount": 3456.0,
+            "status": "COMPLETED",
+            "date": "2026-02-04 16:50:06"
+        },
+        {
+            "id": "intent_95af70cc-7551-4230-b46f-346d533db506",
+            "type": "DEPOSIT",
+            "amount": 390.0,
+            "status": "COMPLETED",
+            "date": "2026-02-04 16:47:28"
+        },
+        {
+            "id": "tx_1770202486",
+            "type": "SPEND",
+            "amount": 667.0,
+            "status": "COMPLETED",
+            "date": "2026-02-04 16:24:46"
+        },
+        {
+            "id": "intent_83d4ec55-b4a9-41f0-ac21-82e0fdee2bb3",
+            "type": "DEPOSIT",
+            "amount": 4567.0,
+            "status": "COMPLETED",
+            "date": "2026-02-04 16:22:18"
+        },
+        {
+            "id": "intent_84652a19-eda6-47e8-b8b5-94d2ad4546bc",
+            "type": "DEPOSIT",
+            "amount": 300.0,
+            "status": "COMPLETED",
+            "date": "2026-02-04 16:16:29"
+        }
+    ]
+}

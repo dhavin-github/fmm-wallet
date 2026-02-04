@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Crypto Wallet</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f6f8; margin: 0; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 480px; background: white; min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.05); }
+        
+        /* Header Section */
+        .header { background: linear-gradient(135deg, #0066ff 0%, #00ccff 100%); color: white; padding: 40px 20px; text-align: center; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+        .balance-label { font-size: 14px; opacity: 0.9; text-transform: uppercase; letter-spacing: 1px; }
+        .balance-amount { font-size: 48px; font-weight: bold; margin: 10px 0; }
+        .currency { font-size: 20px; font-weight: normal; }
+
+        /* Action Buttons */
+        .actions { display: flex; justify-content: center; gap: 15px; margin-top: -25px; }
+        .btn { border: none; padding: 12px 30px; border-radius: 25px; font-weight: bold; font-size: 16px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.1); transition: transform 0.1s; }
+        .btn:active { transform: scale(0.95); }
+        .btn-add { background: #28a745; color: white; }
+        .btn-spend { background: #dc3545; color: white; }
+
+        /* Transaction List */
+        .history { padding: 20px; }
+        .history h3 { color: #333; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .tx-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid #f9f9f9; }
+        .tx-info { display: flex; flex-direction: column; }
+        .tx-type { font-weight: 600; color: #333; }
+        .tx-date { font-size: 12px; color: #999; margin-top: 4px; }
+        .tx-amount { font-weight: bold; }
+        .plus { color: #28a745; }
+        .minus { color: #dc3545; }
+        .pending { color: orange; font-style: italic; font-size: 12px; }
+
+        /* Action Button inside List */
+        .btn-claim { font-size: 11px; padding: 6px 10px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; margin-top: 5px; }
+        .btn-claim:hover { background: #0056b3; }
+        .btn-claim:disabled { background: #ccc; cursor: default; }
+
+        /* Modals */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 25px; border-radius: 12px; width: 80%; max-width: 300px; text-align: center; }
+        input { width: 100%; padding: 10px; margin: 15px 0; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 18px; text-align: center; }
+        .close-btn { margin-top: 10px; background: #eee; color: #333; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="balance-label">Total Balance</div>
+        <div class="balance-amount">{{ balance }} <span class="currency">USDC</span></div>
+    </div>
+
+    <div class="actions">
+        <button class="btn btn-add" onclick="openModal('deposit')">Add Money</button>
+        <button class="btn btn-spend" onclick="openModal('spend')">Spend</button>
+    </div>
+
+    <div class="history">
+        <h3>Transaction History</h3>
+        <div id="tx-list">
+            {% for tx in transactions %}
+            <div class="tx-item">
+                <div class="tx-info">
+                    <span class="tx-type">{{ tx.type }}</span>
+                    <span class="tx-date">{{ tx.date }}</span>
+                    <span style="font-size:10px; color:#ccc; font-family:monospace;">{{ tx.id|truncate(12, True) }}</span>
+                </div>
+                
+                <div style="text-align: right;">
+                    <div class="tx-amount {% if tx.type == 'DEPOSIT' %}plus{% else %}minus{% endif %}">
+                        {% if tx.type == 'DEPOSIT' %}+{% else %}-{% endif %} {{ "%.2f"|format(tx.amount) }}
+                    </div>
+                    
+                    {% if tx.status == 'PENDING' and tx.type == 'DEPOSIT' %}
+                        <button class="btn-claim" onclick="claimFunds('{{ tx.id }}', this)">
+                            Complete Deposit
+                        </button>
+                    {% elif tx.status == 'PENDING' %}
+                         <span class="pending">(Pending)</span>
+                    {% elif tx.status == 'COMPLETED' %}
+                        <span style="color:#28a745; font-size:10px;">&#10003; Done</span>
+                    {% elif tx.status == 'FAILED' %}
+                        <span style="color:red; font-size:10px;">Failed</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div id="modal" class="modal">
+    <div class="modal-content">
+        <h3 id="modal-title">Amount</h3>
+        <input type="number" id="amount-input" placeholder="0.00">
+        <button class="btn btn-add" id="confirm-btn" onclick="submitAction()">Confirm</button>
+        <button class="btn close-btn" onclick="closeModal()">Cancel</button>
+    </div>
+</div>
+
+<script>
+    let currentAction = '';
+
+    function openModal(action) {
+        currentAction = action;
+        document.getElementById('modal-title').innerText = action === 'deposit' ? 'Add Money (USDC)' : 'Spend Money (USDC)';
+        document.getElementById('confirm-btn').innerText = action === 'deposit' ? 'Proceed to Payment' : 'Pay Now';
+        document.getElementById('modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('modal').style.display = 'none';
+        document.getElementById('amount-input').value = '';
+    }
+
+    // Handle Add/Spend Logic
+    async function submitAction() {
+        const amount = document.getElementById('amount-input').value;
+        if(!amount) return;
+
+        const btn = document.getElementById('confirm-btn');
+        btn.innerText = "Processing...";
+        btn.disabled = true;
+
+        if (currentAction === 'deposit') {
+            try {
+                const res = await fetch('/deposit', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ amount: amount })
+                });
+                const data = await res.json();
+                
+                if(data.paymentUrl) {
+                    window.open(data.paymentUrl, '_blank');
+                    // Reload to show the new "Pending" transaction
+                    location.reload(); 
+                } else {
+                    alert("Error: " + data.error);
+                }
+            } catch (error) {
+                alert("Connection error");
+            }
+
+        } else if (currentAction === 'spend') {
+            try {
+                const res = await fetch('/spend', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ amount: amount })
+                });
+                const data = await res.json();
+                
+                if(data.success) {
+                    location.reload();
+                } else {
+                    alert("Error: " + data.error);
+                }
+            } catch (error) {
+                alert("Connection error");
+            }
+        }
+        
+        btn.disabled = false;
+        closeModal();
+    }
+
+    // Handle "Delivery Proof" logic with Delay
+    async function claimFunds(intentId, btnElement) {
+        // We removed the confirm dialog for speed, but you can add it back if you want:
+        // if(!confirm("Are you sure you have paid? This will submit proof to release funds.")) return;
+        
+        btnElement.innerText = "Verifying...";
+        btnElement.disabled = true;
+
+        try {
+            const res = await fetch(`/complete-deposit/${intentId}`, { method: 'POST' });
+            const data = await res.json();
+
+            if (data.success) {
+                btnElement.innerText = "Success!";
+                btnElement.style.background = "#28a745";
+                
+                // Show a quick notification
+                const statusBadge = document.createElement("div");
+                statusBadge.innerText = "Funds Released! Updating wallet...";
+                statusBadge.style.position = "fixed";
+                statusBadge.style.bottom = "20px";
+                statusBadge.style.left = "50%";
+                statusBadge.style.transform = "translateX(-50%)";
+                statusBadge.style.background = "#333";
+                statusBadge.style.color = "#fff";
+                statusBadge.style.padding = "10px 20px";
+                statusBadge.style.borderRadius = "20px";
+                statusBadge.style.zIndex = "1000";
+                document.body.appendChild(statusBadge);
+
+                // Wait 2 seconds for backend to sync with Finternet before reloading
+                setTimeout(() => {
+                    location.reload();
+                }, 2000);
+                
+            } else {
+                alert("Error: " + (data.error || "Could not submit proof"));
+                btnElement.innerText = "Retry";
+                btnElement.disabled = false;
+            }
+        } catch (e) {
+            console.error(e);
+            alert("Connection error");
+            btnElement.disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>
